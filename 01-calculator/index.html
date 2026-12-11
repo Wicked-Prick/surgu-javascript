@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор</title>
+<style>
+* { box-sizing: border-box }
+body {
+  min-height: 100vh; margin: 0; padding: 16px;
+  display: grid; place-items: center; background: #d9d9d9;
+  font-family: system-ui, sans-serif;
+}
+.calculator {
+  width: min(100%, 430px); padding: 22px 4% 60px;
+  padding-inline: clamp(11px, 3.8vw, 17px);
+  border-radius: 30px; background: #000; color: white;
+  container-type: inline-size;
+}
+output {
+  min-height: 1.15em; display: block; margin: 38px 6px 36px;
+  text-align: right; overflow-wrap: anywhere;
+  font-size: clamp(44px, 22cqi, 88px); font-weight: 400;
+  font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+output.long { font-size: clamp(24px, 10.5cqi, 46px); }
+.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(7px, 3.3cqi, 14px); }
+button {
+  min-width: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+  font-family: inherit; font-size: clamp(20px, 9.2cqi, 38px); line-height: 1;
+  background: #303030; color: white; cursor: pointer;
+}
+button.system { background: #a6a6a6; color: black; font-size: clamp(17px, 7.7cqi, 32px); }
+button.operator { background: #f3a43a; color: white; }
+button.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; }
+button:active { filter: brightness(1.22); }
+button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main class="calculator" aria-label="Калькулятор">
+  <output id="display" aria-label="Результат" aria-live="polite">0</output>
+  <div class="keys" id="keys"></div>
+</main>
+<script>
+function makeCalculator() {
+  let input = '0', left = null, op = null;
+  let fresh = true, memory = 0;
+  const number = () => Number(input.replace(',', '.'));
+  const show = n => Number.isFinite(n)
+    ? String(Number(n.toPrecision(12))).replace('.', ',') : 'Ошибка';
+  const calc = (a, sign, b) => ({
+    '+': () => a + b, '-': () => a - b,
+    '*': () => a * b, '/': () => b === 0 ? NaN : a / b
+  }[sign]());
+
+  return function press(key) {
+    if (key === 'AC') {
+      input = '0'; left = op = null; fresh = true;
+    } else if (/^[0-9,]$/.test(key)) {
+      if (fresh || input === 'Ошибка') input = '0';
+      fresh = false;
+      if (key === ',') { if (!input.includes(',')) input += ','; }
+      else input = input === '0' ? key : input + key;
+    } else if (['+', '-', '*', '/'].includes(key) && Number.isFinite(number())) {
+      if (op && !fresh) input = show(calc(left, op, number()));
+      if (input === 'Ошибка') { left = op = null; return input; }
+      left = number(); op = key; fresh = true;
+    } else if (key === '=' && op && !fresh) {
+      input = show(calc(left, op, number()));
+      left = op = null; fresh = true;
+    } else if (key === '%' && (!op || !fresh) && Number.isFinite(number())) {
+      const n = number() / 100;
+      input = show(op === '+' || op === '-' ? left * n : n);
+    } else if (key === 'MC') {
+      memory = 0;
+    } else if (key === 'MR') {
+      input = show(memory); fresh = false;
+    } else if (Number.isFinite(number())) {
+      if (key === 'MS') memory = number();
+      if (key === 'M+') memory += number();
+      if (key === 'M-') memory -= number();
+    }
+    return input;
+  };
+}
+
+const press = makeCalculator();
+const display = document.querySelector('#display');
+const keys = document.querySelector('#keys');
+const symbols = { '/': '÷', '*': '×', '-': '−' };
+const names = { '/': 'Разделить', '*': 'Умножить', '-': 'Вычесть', '+': 'Сложить',
+  '=': 'Равно', '%': 'Процент', ',': 'Десятичная запятая', AC: 'Очистить ввод',
+  MC: 'Очистить память', MR: 'Прочитать из памяти', MS: 'Записать в память',
+  'M+': 'Прибавить к памяти', 'M-': 'Вычесть из памяти' };
+
+for (const key of ['M+','M-','MR','MS', 'AC','MC','%','/',
+                   '7','8','9','*', '4','5','6','-', '1','2','3','+', '0',',','=']) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = symbols[key] ?? key;
+  if (names[key]) button.setAttribute('aria-label', names[key]);
+  button.className = key === '0' ? 'zero' : ['+', '-', '*', '/', '='].includes(key)
+    ? 'operator' : names[key] && key !== ',' ? 'system' : '';
+  button.addEventListener('click', () => {
+    display.textContent = press(key);
+    display.classList.toggle('long', display.textContent.length > 8);
+  });
+  keys.append(button);
+}
+</script>
+</body>
+</html>

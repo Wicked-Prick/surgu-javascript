@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --page: #e6e8eb;
+  --app: #f5f6f7;
+  --panel: #fff;
+  --inset: #f0f1f3;
+  --ink: #17191c;
+  --muted: #656a71;
+  --accent: #008856;
+  --shadow: 0 3px 12px rgba(30, 43, 52, .07);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0; min-height: 100vh; display: grid; align-items: start; justify-items: center;
+  background: var(--page); color: var(--ink); font-family: system-ui, sans-serif;
+}
+.phone {
+  width: min(100%, 425px); min-height: 100vh; padding: 22px clamp(14px, 5vw, 22px);
+  background: var(--app);
+}
+h1 { margin: 0 0 18px; font-size: clamp(20px, 5vw, 25px); }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.fields { display: grid; gap: 12px; }
+.currency-field {
+  min-width: 0; padding: 11px; display: grid; gap: 9px;
+  border-radius: 14px; background: var(--panel); box-shadow: var(--shadow);
+}
+.currency-field button { border: 0; }
+.currency-button {
+  display: flex; align-items: center; justify-content: space-between;
+  text-align: left; background: transparent; padding: 1px 5px;
+}
+.currency-label { display: grid; gap: 3px; }
+.currency-label strong, .currency-label .code { font-weight: 750; }
+.currency-label small { color: var(--muted); font-size: 13px; }
+.arrow { font-size: 27px; color: #141414; }
+.amount-button {
+  background: var(--inset); border-radius: 9px; text-align: center;
+  min-height: 53px; padding: 7px; overflow-wrap: anywhere;
+  font-size: clamp(21px, 6vw, 31px); font-weight: 650;
+}
+.active .amount-button { color: var(--accent); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 20px; }
+.keypad button {
+  min-height: clamp(44px, 13vw, 58px); border: 0; border-radius: 11px;
+  background: var(--panel); box-shadow: var(--shadow); font-size: 23px;
+}
+.keypad button:active { background: var(--inset); }
+.keypad-tools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+.keypad .clear { color: var(--accent); font-weight: 650; }
+.keypad .zero { grid-column: span 2; }
+.note { text-align: center; color: var(--muted); font-size: 12px; margin: 13px 0 0; }
+.picker-header { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+.picker-header h1 { margin: 0; }
+.back { padding: 6px 12px; font-size: 23px; border: 0; border-radius: 10px; background: var(--panel); }
+#search { width: 100%; padding: 11px 6px; border: 0; border-bottom: 1px solid #959aa0; background: transparent; color: var(--ink); }
+.currency-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 9px; }
+.currency-list button {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; text-align: left; padding: 13px; border: 0; border-radius: 11px;
+  background: var(--panel); box-shadow: var(--shadow);
+}
+.currency-list button:hover { background: var(--inset); }
+.check { color: var(--accent); font-size: 20px; font-weight: 750; }
+.empty { padding: 12px 8px; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

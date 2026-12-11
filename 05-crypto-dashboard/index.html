@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Крипторынок и портфель</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./vendor/chart.umd.js" defer></script>
+<script type="module" src="./src/app.js"></script>
+</head>
+<body>
+<header class="wrap top">
+  <div><p class="eyebrow">JAVASCRIPT / ПРАКТИКА №5</p><h1>Крипторынок</h1></div>
+  <nav aria-label="Разделы"><a id="market-link" href="#market">Рынок</a><a id="portfolio-link" href="#portfolio">Портфель</a></nav>
+</header>
+<main class="wrap">
+  <div id="status" role="status" aria-live="polite"><span id="spinner" class="spinner" hidden></span><span id="status-text">Загрузка рынка…</span></div>
+  <div id="error" role="alert" hidden><span id="error-text"></span> <button id="retry" type="button">Повторить</button></div>
+
+  <section id="market" aria-labelledby="market-title">
+    <h2 id="market-title">Топ-100 по капитализации</h2>
+    <div class="filters">
+      <label>Название <input type="search" id="search" placeholder="Например, Bitcoin"></label>
+      <label>Цена от, USD <input id="min" type="number" step="any" min="0" placeholder="0"></label>
+      <label>Цена до, USD <input id="max" type="number" step="any" min="0" placeholder="Без лимита"></label>
+    </div>
+    <p id="market-note"></p>
+    <div id="table-scroll" class="table-scroll" tabindex="0" aria-label="Список криптовалют">
+      <table id="market-table"><thead><tr>
+        <th scope="col"><button data-sort="rank">Ранг</button></th>
+        <th scope="col"><button data-sort="name">Монета</button></th>
+        <th scope="col"><button data-sort="price">Цена, USD</button></th>
+        <th scope="col"><button data-sort="change">24 ч</button></th>
+        <th scope="col"><button data-sort="cap">Капитализация, USD</button></th>
+      </tr></thead><tbody id="market-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section id="detail" aria-labelledby="coin-title" hidden>
+    <a href="#market">← К рынку</a>
+    <h2 id="coin-title">Монета</h2>
+    <p id="coin-quote"></p>
+    <label>Период
+      <select id="range"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="365">1 год</option></select>
+    </label>
+    <p id="chart-note"></p>
+    <div class="chart"><canvas id="chart" role="img" aria-label="График исторической цены в долларах США"></canvas></div>
+    <h3>Пересчёт стоимости</h3>
+    <div class="filters">
+      <label>Количество монет <input id="amount" type="number" min="0" step="any" value="1"></label>
+      <label>Валюта <select id="currency"><option>USD</option><option>EUR</option><option>BTC</option></select></label>
+    </div>
+    <p id="conversion" role="status"></p>
+  </section>
+
+  <section id="portfolio" aria-labelledby="portfolio-title" hidden>
+    <h2 id="portfolio-title">Портфель</h2>
+    <p>Учебный учёт покупок. Приложение не совершает сделок.</p>
+    <form id="purchase" class="filters">
+      <label>Монета <select id="holding-coin" name="coin" required></select></label>
+      <label>Количество <input name="quantity" type="number" min="0" step="any" required></label>
+      <label>Цена покупки за единицу, USD <input name="price" type="number" min="0" step="any" required></label>
+      <button type="submit">Добавить покупку</button>
+    </form>
+    <p id="purchase-note" role="status"></p>
+    <div class="totals">
+      <div>Вложено <strong id="invested"></strong></div>
+      <div>Текущая стоимость <strong id="current"></strong></div>
+      <div>Прибыль / убыток <strong id="pnl"></strong></div>
+    </div>
+    <p id="portfolio-note"></p>
+    <div class="table-scroll" tabindex="0" aria-label="Покупки">
+      <table><thead><tr><th>Монета</th><th>Количество</th><th>Цена покупки</th><th>Текущая стоимость</th><th>PnL</th></tr></thead><tbody id="portfolio-rows"></tbody></table>
+    </div>
+  </section>
+  <noscript>Для работы приложения включите JavaScript.</noscript>
+</main>
+<footer class="wrap footer"><a href="https://www.coingecko.com/" rel="noreferrer">Источник данных: CoinGecko</a> · <a href="?demo=1#market">Учебные данные</a> · <a href="./#market">Реальные данные</a></footer>
+</body>
+</html>

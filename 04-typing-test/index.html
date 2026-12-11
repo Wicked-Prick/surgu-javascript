@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing Test</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="brand">
+      <svg viewBox="0 0 42 28" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="39" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 9h3m5 0h3m5 0h3m5 0h2M8 15h3m5 0h3m5 0h3m5 0h2M14 21h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"/></svg>
+      <h1>TypingTest</h1>
+    </header>
+    <section aria-label="Настройки" class="settings">
+      <div class="controls" id="modes" role="group" aria-label="Режим">
+        <button type="button" aria-pressed="true" data-mode="time">Время</button>
+        <button type="button" aria-pressed="false" data-mode="words">Слова</button>
+      </div>
+      <div class="controls" id="sizes" role="group" aria-label="Продолжительность"></div>
+    </section>
+    <div id="intro" class="intro">
+      <button type="button" id="start" class="primary">Начать тест <span aria-hidden="true">›</span></button>
+    </div>
+    <section id="test-panel" aria-label="Тест печати" class="test" hidden>
+      <div class="status">
+        <span id="counter"></span>
+        <span id="instruction">Начни печатать, чтобы запустить тест</span>
+      </div>
+      <div class="typing-area" id="typing-area">
+        <div class="viewport" id="viewport" aria-hidden="true"><div id="words"></div></div>
+        <textarea id="typing" aria-label="Ввод текста" aria-describedby="instruction target-text" spellcheck="false"
+          autocomplete="off" autocapitalize="off" autocorrect="off" rows="3"></textarea>
+        <p id="target-text" class="sr-only"></p>
+      </div>
+      <div class="actions">
+        <button type="button" id="restart">↻ Заново</button>
+        <button type="button" id="next">Следующий тест →</button>
+      </div>
+      <section id="results" class="results" aria-label="Результаты" aria-live="polite" hidden>
+        <div><strong id="speed"></strong><span>слов в минуту</span></div>
+        <div><strong id="accuracy"></strong><span>точность</span></div>
+        <div><strong id="elapsed"></strong><span>время</span></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

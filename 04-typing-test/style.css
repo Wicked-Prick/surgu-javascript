@@ -1,0 +1,52 @@
+:root {
+  color-scheme: dark;
+  --bg: #252932; --surface: #30343e; --muted: #adb1bd;
+  --ink: #f0f0f2; --accent: #f4bd3d; --error: #ed6d75; --extra: #ad4b55;
+  font: 16px system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink) }
+button { font: inherit; color: inherit; border: 0; border-radius: .55rem; background: transparent; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+button:hover { color: white; background: #3a404d }
+button[aria-pressed=true] { color: var(--accent); background: transparent }
+.layout { display: flex; flex-direction: column; width: min(100% - 2.5rem, 61rem); margin: 0 auto; min-height: 100dvh; padding: clamp(2.6rem, 9vh, 5.3rem) 0 1.5rem }
+.brand { display: flex; align-items: center; align-self: center; gap: .65rem; }
+.brand svg { width: 2.6rem; color: var(--accent) }
+h1 { margin: 0; color: var(--muted); font: 650 clamp(1.7rem, 4vw, 2.25rem) ui-monospace, Consolas, monospace; letter-spacing: -.07em; }
+.settings { align-self: center; display: flex; justify-content: center; flex-wrap: wrap; gap: .35rem; padding: .3rem; margin-top: clamp(2.1rem, 7.5vh, 5rem); background: var(--surface); border-radius: 999px }
+.controls { display: flex; gap: .1rem; padding: .1rem }
+.controls + .controls { border-left: 1px solid #565b69; padding-left: .35rem }
+.controls button { padding: .45rem .7rem; color: var(--muted); font-size: .9rem }
+.controls button[aria-pressed=true] { color: var(--accent) }
+.intro { align-self: center; margin-top: clamp(2.25rem, 7.5vh, 5.6rem); }
+.primary, .primary:hover { padding: .8rem 1.35rem; background: var(--accent); color: #252932; font-weight: 700; }
+.primary:hover { background: #ffd269; }
+.primary span { margin-left: .4rem; }
+.test { margin: clamp(2.2rem, 8vh, 5rem) 0 1rem; }
+.status { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 2rem; }
+#counter { color: var(--accent); font: 1.35rem ui-monospace, monospace; }
+#instruction { color: var(--muted); text-align: right; font-size: .82rem; }
+.typing-area { position: relative; border-radius: .3rem; padding: .15rem 0; }
+.typing-area:focus-within { outline: 1px solid #53596a; outline-offset: .35rem }
+.viewport { font: clamp(1.4rem, 3.1vw, 2rem)/1.46 ui-monospace, Consolas, monospace; height: 4.38em; overflow: hidden; overflow-wrap: anywhere; color: var(--muted) }
+.word { display: inline-block; white-space: pre; max-width: 100%; vertical-align: top; }
+.word.mixed { text-decoration: underline; text-decoration-color: var(--error); text-underline-offset: .19em; }
+.correct { color: #fff }
+.wrong { color: var(--error); text-decoration: underline; text-underline-offset: .19em }
+.extra { color: var(--extra); font-weight: bold; text-decoration: underline; text-underline-offset: .19em }
+.extra-space { background: #5b2f36; border-radius: .16em; }
+.caret { position: relative; }
+.caret::before { content: ''; position: absolute; width: 2px; height: 1.1em; top: -.02em; left: 0; background: var(--accent); border-radius: 2px; }
+.caret.end { display: inline-block; width: 0; height: 1em; vertical-align: top; margin-top: .13em; }
+#typing { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; font-size: 16px; resize: none; }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .7rem; margin-top: 1.7rem; }
+.actions button { border: 1px solid #62697a; padding: .65rem .95rem; font-size: .9rem; }
+.actions button:last-child { background: var(--surface); color: var(--accent); border-color: transparent; }
+.results { display: flex; justify-content: center; text-align: center; gap: clamp(.85rem, 6vw, 3.5rem); margin: 2.1rem auto 0; }
+.results[hidden] { display: none; }
+.results div { display: grid; gap: .25rem; }
+.results strong { font: 2.05rem ui-monospace, monospace; color: var(--accent); }
+.results span { font-size: .85rem; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 470px) { .controls + .controls { border-left: 0; } .controls button { padding-inline: .5rem; } }

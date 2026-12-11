@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конвертер валют</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="converter.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <main class="phone">
+    <section id="main-screen" aria-labelledby="main-title">
+      <h1 id="main-title">Конвертер валют</h1>
+      <div class="fields">
+        <div class="currency-field">
+          <button type="button" class="currency-button" data-choose="0" aria-label="Выбрать первую валюту"></button>
+          <button type="button" class="amount-button" data-field="0" aria-label="Первое поле суммы"></button>
+        </div>
+        <div class="currency-field">
+          <button type="button" class="currency-button" data-choose="1" aria-label="Выбрать вторую валюту"></button>
+          <button type="button" class="amount-button" data-field="1" aria-label="Второе поле суммы"></button>
+        </div>
+      </div>
+      <div class="keypad" id="keypad" aria-label="Цифровая клавиатура">
+        <div class="keypad-tools"><button type="button" data-key="AC" class="clear">AC</button><button type="button" data-key="Backspace" class="clear" aria-label="Удалить последнюю цифру">⌫</button></div>
+        <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+        <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+        <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+        <button type="button" data-key="0" class="zero">0</button><button type="button" data-key=",">,</button>
+      </div>
+      <p class="note">Учебные фиксированные курсы</p>
+    </section>
+    <section id="picker-screen" hidden aria-labelledby="picker-title">
+      <header class="picker-header">
+        <button type="button" id="back" class="back" aria-label="Вернуться к конвертеру">←</button>
+        <h1 id="picker-title">Выберите валюту</h1>
+      </header>
+      <label class="sr-only" for="search">Поиск валюты</label>
+      <input type="search" id="search" autocomplete="off" placeholder="Search currency...">
+      <ul class="currency-list" id="currency-list" aria-live="polite"></ul>
+    </section>
+  </main>
+</body>
+</html>
