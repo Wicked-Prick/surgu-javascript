@@ -177,6 +177,8 @@ function mount(doc) {
     createTask();
   });
   modal.addEventListener("close", () => {
+    // Уведомление о закрытии может прийти уже после открытия нового редактора.
+    if (modal.open) return;
     form.reset();
     editingId = null;
     if (previousFocus.isConnected) previousFocus.focus();

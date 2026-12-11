@@ -1,4 +1,4 @@
-import {DEMO, optionalNumber} from './model.js';
+import {CURRENCIES, DEMO, optionalNumber} from './model.js';
 const BASE = 'https://api.coingecko.com/api/v3';
 
 export class RequestError extends Error {
@@ -55,7 +55,9 @@ export async function quotes(ids, signal) {
   }]));
 }
 
-export async function history(id, days, signal) {
+export async function history(id, days, currency, signal) {
+  if (!CURRENCIES.includes(currency)) throw new RequestError('Эта валюта не поддерживается.');
+  const vsCurrency = currency.toLowerCase();
   if (DEMO) {
     const coin = demoCoins.find(c=>c.id===id);
     if (!coin) throw new RequestError('Этой монеты нет в учебных данных.',404);
@@ -69,10 +71,17 @@ export async function history(id, days, signal) {
         0.06*(Math.cos(age/22+phase)-Math.cos(phase)) +
         0.025*(Math.sin(age*1.1+phase)-Math.sin(phase)) +
         0.008*(Math.sin(age*9+phase)-Math.sin(phase));
-      return [end-age*24*hour, coin.price*(1+change)];
+      const usd = coin.price*(1+change);
+      const eurPerUsd = 0.92+0.025*Math.sin(age/15);
+      const btcInUsd = 65000*(1-0.18*age/(age+45) +
+        0.06*(Math.cos(age/22)-1)+0.025*Math.sin(age*1.1)+0.008*Math.sin(age*9));
+      const value = vsCurrency==='eur' ? usd*eurPerUsd
+        : vsCurrency==='btc' ? (id==='bitcoin' ? 1 : usd/btcInUsd) : usd;
+      return [end-age*24*hour, value];
     });
   }
-  const data = await request('/coins/'+encodeURIComponent(id)+'/market_chart',{vs_currency:'usd',days}, signal);
+  const data = await request('/coins/'+encodeURIComponent(id)+'/market_chart',{vs_currency:vsCurrency,days}, signal);
   if (!Array.isArray(data?.prices)) throw new RequestError('История цены отсутствует в ответе.');
-  return data.prices.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  return data.prices.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])
+    &&Math.abs(p[0])<=8.64e15&&Number.isFinite(p[1])&&p[1]>=0).sort((a,b)=>a[0]-b[0]);
 }

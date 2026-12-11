@@ -43,14 +43,15 @@
     <label>Период
       <select id="range"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="365">1 год</option></select>
     </label>
-    <p id="chart-note"></p>
-    <div class="chart"><canvas id="chart" role="img" aria-label="График исторической цены в долларах США"></canvas></div>
-    <h3>Пересчёт стоимости</h3>
+    <h3>Стоимость позиции</h3>
     <div class="filters">
-      <label>Количество монет <input id="amount" type="number" min="0" step="any" value="1"></label>
+      <label>Количество монет <input id="amount" type="number" min="0" step="any" value="1" aria-describedby="chart-explainer"></label>
       <label>Валюта <select id="currency"><option>USD</option><option>EUR</option><option>BTC</option></select></label>
     </div>
     <p id="conversion" role="status"></p>
+    <p id="chart-explainer">График показывает стоимость выбранного количества монет на каждую дату в выбранной валюте.</p>
+    <p id="chart-note" role="status"></p>
+    <div class="chart"><canvas id="chart" role="img"></canvas></div>
   </section>
 
   <section id="portfolio" aria-labelledby="portfolio-title" hidden>

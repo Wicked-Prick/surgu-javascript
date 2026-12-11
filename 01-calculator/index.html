@@ -78,11 +78,12 @@ function makeCalculator() {
       input = '0'; left = op = null; fresh = true;
       leftLabel = completed = percentLabel = '';
     } else if (/^[0-9,]$/.test(key)) {
+      if (fresh || percentLabel || input === 'Ошибка' || input.includes('e')) input = '0';
       completed = percentLabel = '';
-      if (fresh || input === 'Ошибка') input = '0';
       fresh = false;
       if (key === ',') { if (!input.includes(',')) input += ','; }
-      else input = input === '0' ? key : input + key;
+      else if (input === '0') input = key;
+      else if (input.replace(',', '').replace('-', '').length < 12) input += key;
     } else if (['+', '-', '*', '/'].includes(key) && Number.isFinite(number())) {
       if (op && !fresh) {
         completed = operation(percentLabel || input);

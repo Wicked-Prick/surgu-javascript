@@ -1,11 +1,11 @@
 import {markets, quotes, history} from './api.js';
-import {STORAGE_KEY, DEMO, RANGES, SORT_FIELDS, createState, debounce, parseRoute, parsePortfolio} from './model.js';
+import {STORAGE_KEY, CURRENCIES, DEMO, RANGES, SORT_FIELDS, createState, debounce, parseRoute, parsePortfolio} from './model.js';
 import {byId, render} from './view.js';
 
 let storage;
 try { storage=window.localStorage; } catch { storage={getItem:()=>null,setItem:()=>{throw new Error('Unavailable');}}; }
 const state=createState(storage,location.hash);
-let historyController, retryTimer;
+let historyController, quoteController, retryTimer;
 const ui=()=>render(state);
 const setError=(target,key,error)=>{
   target[key]=error;
@@ -14,18 +14,17 @@ const setError=(target,key,error)=>{
   }
   ui();
 };
-const cacheKey=(id,days)=>id+':'+days;
+const cacheKey=(id,days,currency)=>id+':'+days+':'+currency;
 const validQuote=n=>Number.isFinite(n)&&n>=0;
 
 function applyQuote(id, quote) {
-  if(validQuote(quote?.usd)) state.prices[id]=quote.usd;
-  if(state.route.page==='coin'&&state.route.id===id&&quote?.usd>0) {
-    state.coin.rates={
-      USD:1,
-      EUR:validQuote(quote.eur)?quote.eur/quote.usd:null,
-      BTC:validQuote(quote.btc)?quote.btc/quote.usd:null,
-    };
-  }
+  if(!quote) return;
+  state.quotes[id]={
+    USD:validQuote(quote.usd)?quote.usd:null,
+    EUR:validQuote(quote.eur)?quote.eur:null,
+    BTC:validQuote(quote.btc)?quote.btc:null,
+  };
+  if(validQuote(quote.usd)) state.prices[id]=quote.usd;
 }
 
 async function refreshMarket() {
@@ -37,7 +36,7 @@ async function refreshMarket() {
     state.updatedAt=Date.now(); state.marketError=null;
     state.prices=Object.assign(Object.create(null),Object.fromEntries(state.coins.filter(c=>validQuote(c.price)).map(c=>[c.id,c.price])));
     const missing=state.portfolio.map(p=>p.coin).filter(id=>!Object.hasOwn(state.prices,id));
-    if(state.route.page==='coin') missing.push(state.route.id);
+    if(state.route.page==='coin'&&!state.coin.quoteLoading) missing.push(state.route.id);
     if(missing.length) {
       try {
         for(const [id,q] of Object.entries(await quotes(missing))) applyQuote(id,q);
@@ -47,37 +46,52 @@ async function refreshMarket() {
   finally { state.marketsLoading=false; ui(); }
 }
 
-async function refreshCoin({force=false, refreshQuote=true}={}) {
+async function refreshHistory(force=false) {
   if(state.route.page!=='coin') return;
   historyController?.abort();
   const controller=historyController=new AbortController();
-  const timeout=setTimeout(()=>controller.abort('timeout'),12000);
-  const id=state.route.id, key=cacheKey(id,state.coin.days), days=state.coin.days;
-  const saved=state.coin.cache[key];
+  const id=state.route.id, {days,currency,cache}=state.coin;
+  const key=cacheKey(id,days,currency), saved=cache[key];
+  state.coin.historyError=null;
   state.coin.historyLoading=force||!saved||Date.now()-saved.at>5*60_000;
-  state.coin.error=null; ui();
-  const pointsTask=state.coin.historyLoading ? history(id,days,controller.signal) : Promise.resolve(null);
-  const quoteTask=refreshQuote ? quotes([id],controller.signal) : Promise.resolve(null);
-  const [points,price]=await Promise.allSettled([pointsTask,quoteTask]);
-  clearTimeout(timeout);
-  if(historyController!==controller||state.route.id!==id) return;
-  state.coin.historyLoading=false;
-  if(points.status==='fulfilled'&&points.value) state.coin.cache[key]={at:Date.now(),points:points.value};
-  if(price.status==='fulfilled'&&price.value) applyQuote(id,price.value[id]);
-  const failure=[points,price].find(result=>result.status==='rejected');
-  if(controller.signal.reason==='timeout') setError(state.coin,'error',new Error('CoinGecko не ответил вовремя. Попробуйте позже.'));
-  else if(failure&&!controller.signal.aborted) setError(state.coin,'error',failure.reason);
-  else ui();
+  ui();
+  if(!state.coin.historyLoading) return;
+  const timeout=setTimeout(()=>controller.abort('timeout'),12000);
+  try {
+    const points=await history(id,days,currency,controller.signal);
+    if(historyController===controller) cache[key]={at:Date.now(),points};
+  } catch(error) {
+    if(historyController===controller) {
+      setError(state.coin,'historyError',controller.signal.reason==='timeout'
+        ? new Error('CoinGecko не ответил вовремя. Попробуйте позже.') : error);
+    }
+  } finally {
+    clearTimeout(timeout);
+    if(historyController===controller){state.coin.historyLoading=false;ui();}
+  }
+}
+async function refreshQuote() {
+  if(state.route.page!=='coin') return;
+  quoteController?.abort();
+  const id=state.route.id, controller=quoteController=new AbortController();
+  state.coin.quoteLoading=true; state.coin.quoteError=null; ui();
+  try {
+    const result=await quotes([id],AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]));
+    if(quoteController===controller) applyQuote(id,result[id]);
+  } catch(error) {
+    if(quoteController===controller) setError(state.coin,'quoteError',error);
+  } finally {
+    if(quoteController===controller){state.coin.quoteLoading=false;ui();}
+  }
 }
 
 function onRouteChange() {
-  const previous=state.route;
   state.route=parseRoute(location.hash);
   if(state.route.page==='coin') {
-    if(previous.id!==state.route.id) state.coin.rates={USD:1};
-    void refreshCoin();
+    void refreshQuote(); void refreshHistory();
   } else {
     historyController?.abort(); historyController=null; state.coin.historyLoading=false;
+    quoteController?.abort(); quoteController=null; state.coin.quoteLoading=false;
     ui();
   }
 }
@@ -91,12 +105,17 @@ byId('market-table').addEventListener('click',e=>{
 });
 byId('range').addEventListener('change',e=>{
   const days=Number(e.target.value);
-  if(RANGES.includes(days)){state.coin.days=days;void refreshCoin({refreshQuote:false});}
+  if(RANGES.includes(days)){state.coin.days=days;void refreshHistory();}
 });
 byId('amount').addEventListener('input',e=>{state.coin.amount=e.target.value;ui();});
-byId('currency').addEventListener('change',e=>{state.coin.currency=e.target.value;ui();});
-byId('retry').addEventListener('click',()=>state.route.page==='coin'&&state.coin.error
-  ? void refreshCoin({force:true}) : void refreshMarket());
+byId('currency').addEventListener('change',e=>{
+  if(CURRENCIES.includes(e.target.value)){state.coin.currency=e.target.value;void refreshHistory();}
+});
+byId('retry').addEventListener('click',()=>{
+  if(state.route.page==='coin'&&state.coin.historyError) void refreshHistory(true);
+  else if(state.route.page==='coin'&&state.coin.quoteError) void refreshQuote();
+  else void refreshMarket();
+});
 byId('purchase').addEventListener('submit',e=>{
   e.preventDefault();
   const form=new FormData(e.target);
@@ -127,5 +146,5 @@ window.addEventListener('storage',e=>{
 });
 ui();
 void refreshMarket();
-if(state.route.page==='coin') void refreshCoin();
+if(state.route.page==='coin') {void refreshQuote();void refreshHistory();}
 window.setInterval(refreshMarket,45000);

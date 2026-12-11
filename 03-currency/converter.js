@@ -18,13 +18,18 @@
   ];
   const byCode = new Map(currencies.map(currency => [currency.CharCode, currency]));
   const parseAmount = text => Number(String(text).replace(',', '.'));
-  const format = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 8, useGrouping: false });
+  const standardFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 8, useGrouping: false });
+  const smallFormat = new Intl.NumberFormat('ru-RU', { maximumSignificantDigits: 8, useGrouping: false });
+  function formatResult(amount) {
+    // Малые суммы оставляем десятичными: иначе 0,00000001 ₽ превращается в «0 $».
+    return (amount > 0 && amount < 0.0001 ? smallFormat : standardFormat).format(amount);
+  }
 
   function convert(amount, from, to) {
     const source = byCode.get(from);
     const target = byCode.get(to);
     if (!source || !target || !Number.isFinite(amount) || amount < 0) return NaN;
-    return amount * (source.Value / source.Nominal) / (target.Value / target.Nominal);
+    return amount * ((source.Value / source.Nominal) / (target.Value / target.Nominal));
   }
 
   function filterCurrencies(query) {
@@ -37,7 +42,9 @@
     if (key === 'AC') return '0';
     if (key === 'Backspace') return text.slice(0, -1) || '0';
     if (key === ',') return text.includes(',') ? text : text + ',';
-    if (!/^[0-9]$/.test(key) || text.replace(',', '').length >= 12) return text;
+    if (!/^[0-9]$/.test(key)) return text;
+    const significant = text.replace(',', '').replace(/^0+/, '');
+    if (text.length >= 32 || significant.length >= 12) return text;
     return text === '0' ? key : text + key;
   }
 
@@ -47,7 +54,7 @@
       const i = state.active;
       const j = 1 - i;
       const converted = convert(parseAmount(state.amounts[i]), state.codes[i], state.codes[j]);
-      state.amounts[j] = Number.isFinite(converted) ? format.format(converted) : '—';
+      state.amounts[j] = Number.isFinite(converted) ? formatResult(converted) : '—';
     }
     function selectField(index) {
       if (index !== 0 && index !== 1) return;

@@ -1,4 +1,4 @@
-import {DEMO, convert, optionalNumber, portfolioTotals, visibleCoins} from './model.js';
+import {DEMO, multiplyQuote, optionalNumber, portfolioTotals, positionSeries, visibleCoins} from './model.js';
 export const byId = id => document.getElementById(id);
 const small = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8});
 const date = new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'});
@@ -59,43 +59,63 @@ function renderMarket(state) {
   }));
 }
 
-function drawChart(id, days, prices) {
+function drawChart(id, days, currency, amount, prices, series) {
   const canvas=byId('chart');
-  canvas.hidden=!prices?.length || !globalThis.Chart;
-  const key=id+':'+days;
+  const label='Стоимость '+small.format(amount ?? 0)+' монет в '+currency;
+  canvas.setAttribute('aria-label',label);
+  canvas.hidden=!series?.length || !globalThis.Chart;
+  if(canvas.hidden) {
+    chart?.destroy(); chart=null; chartKey=null; chartData=null;
+    return;
+  }
+  const key=[id,days,currency,amount].join(':');
   if(key===chartKey && prices===chartData) return;
-  chart?.destroy(); chart=null;
+  const labels=series.map(([t])=>date.format(t)), data=series.map(([,value])=>value);
+  if(chart) {
+    chart.data.labels=labels;
+    chart.data.datasets[0].data=data;
+    chart.data.datasets[0].label=label;
+    chart.options.scales.y.title.text=currency;
+    chart.update('none');
+  } else {
+    chart=new globalThis.Chart(canvas,{
+      type:'line',
+      data:{labels,datasets:[{label,data,pointRadius:0,borderColor:'#92c6ff',borderWidth:2}]},
+      options:{
+        animation:false,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{x:{ticks:{maxTicksLimit:5,color:'#aebbd0'}},y:{title:{display:true,text:currency,color:'#aebbd0'},ticks:{color:'#aebbd0'}}}
+      }
+    });
+  }
   chartKey=key; chartData=prices;
-  if(canvas.hidden) return;
-  chart=new globalThis.Chart(canvas,{
-    type:'line',
-    data:{labels:prices.map(([t])=>date.format(t)),datasets:[{
-      label:'Цена в USD',data:prices.map(([,p])=>p),pointRadius:0,
-      borderColor:'#92c6ff',borderWidth:2
-    }]},
-    options:{
-      animation:false,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{x:{ticks:{maxTicksLimit:5,color:'#aebbd0'}},y:{ticks:{color:'#aebbd0'}}}
-    }
-  });
 }
 
 function renderCoin(state) {
   const {id}=state.route, coin=state.coins.find(c=>c.id===id);
-  const info=state.coin, data=info.cache[id+':'+info.days]?.points;
-  const price=coin?.price ?? state.prices[id];
+  const info=state.coin, data=info.cache[[id,info.days,info.currency].join(':')]?.points;
+  const quotes=state.quotes[id];
+  const usd=quotes?.USD ?? coin?.price ?? state.prices[id];
+  const price=info.currency==='USD' ? usd : quotes?.[info.currency];
+  const amount=optionalNumber(info.amount), valid=amount!==null&&amount>=0;
+  const converted=multiplyQuote(price,amount);
+  const historical=valid ? positionSeries(data,amount) : null;
   byId('coin-title').textContent=coin?.name ?? id;
-  byId('coin-quote').textContent=Number.isFinite(price)?'Текущая цена: '+funds(price):'Текущая цена недоступна.';
+  byId('coin-quote').textContent=Number.isFinite(usd)?'Текущая цена одной монеты: '+funds(usd):'Текущая цена одной монеты недоступна.';
   byId('range').value=String(info.days);
   byId('currency').value=info.currency;
-  byId('chart-note').textContent=info.historyLoading?'Загружаем историю…'
+  byId('amount').setAttribute('aria-invalid',String(!valid));
+  byId('chart-note').textContent=!valid?'Введите неотрицательное количество монет.'
     : !globalThis.Chart?'Не удалось подключить график. Проверьте комплект проекта.'
-    : data?.length ? '' : 'История цены пока недоступна.';
-  drawChart(id,info.days,data);
-  const converted=convert(price, optionalNumber(info.amount), info.currency, info.rates);
-  byId('conversion').textContent=converted==null?'Введите количество и дождитесь котировки.'
-    : 'Результат: '+funds(converted,info.currency);
+    : data?.length && !historical?'Слишком большое количество для отображения графика.'
+    : info.historyLoading?'Загружаем историю в '+info.currency+'…'
+    : data?.length ? '' : 'История цены в '+info.currency+' пока недоступна.';
+  drawChart(id,info.days,info.currency,amount,data,historical);
+  byId('conversion').textContent=!valid?'Введите неотрицательное количество.'
+    : converted!==null ? 'Стоимость сейчас: '+funds(converted,info.currency)
+    : Number.isFinite(price)?'Количество слишком велико для расчёта.'
+    : info.quoteLoading?'Загружаем текущую котировку…'
+    : 'Текущая котировка в '+info.currency+' недоступна.';
 }
 function renderPortfolio(state) {
   const select=byId('holding-coin');
@@ -117,7 +137,8 @@ function renderPortfolio(state) {
   const pnl=byId('pnl');
   pnl.textContent=funds(totals.pnl);
   shade(pnl,totals.pnl);
-  byId('portfolio-note').textContent=totals.hasUnknown?'Не для всех монет есть цена. Общий итог не рассчитан.'
+  byId('portfolio-note').textContent=totals.hasUnknown?'Не для всех позиций можно рассчитать стоимость. Общий итог не рассчитан.'
+    : totals.totalOverflow?'Общая стоимость выходит за пределы числового расчёта.'
     : totals.rows.length?'':'Пока нет покупок.';
   rowsIn(byId('portfolio-rows'),totals.rows.map(p=>{
     const pnlCell=cell(funds(p.pnl)); shade(pnlCell,p.pnl);
@@ -133,10 +154,10 @@ export function render(state) {
   else byId('portfolio-link').removeAttribute('aria-current');
   if(page==='market') byId('market-link').setAttribute('aria-current','page');
   else byId('market-link').removeAttribute('aria-current');
-  byId('spinner').hidden=!state.marketsLoading && !(page==='coin'&&state.coin.historyLoading);
+  byId('spinner').hidden=!state.marketsLoading && !(page==='coin'&&(state.coin.historyLoading||state.coin.quoteLoading));
   const updated=state.updatedAt==null?'Данные рынка пока отсутствуют.':`Рынок обновлён: ${date.format(state.updatedAt)}.`;
   byId('status-text').textContent=(DEMO?'Учебные данные · ':'CoinGecko · ')+(state.marketsLoading?'Обновляем рынок…':updated);
-  const err=(page==='coin'&&state.coin.error)||state.marketError;
+  const err=(page==='coin'&&(state.coin.historyError||state.coin.quoteError))||state.marketError;
   byId('error').hidden=!err;
   byId('error-text').textContent=err?.message ?? '';
   byId('retry').disabled=(err?.retryAt ?? 0)>Date.now();

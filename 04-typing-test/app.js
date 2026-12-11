@@ -47,11 +47,16 @@ function renderText() {
     const wrapper = document.createElement('span');
     wrapper.className = word.mixed ? 'word mixed' : 'word';
     const current = phase !== 'finished' && caret?.word === i;
-    if (current) active = wrapper;
-    for (const [k, unit] of word.units.entries()) wrapper.append(glyph(unit, current && k === caret.char));
+    for (const [k, unit] of word.units.entries()) {
+      const atCursor = current && k === caret.char;
+      const character = glyph(unit, atCursor);
+      if (atCursor) active = character;
+      wrapper.append(character);
+    }
     if (current && caret.char >= word.units.length) {
       const cursor = document.createElement('span');
       cursor.className = 'caret end';
+      active = cursor;
       wrapper.append(cursor);
     }
     fragment.append(wrapper);

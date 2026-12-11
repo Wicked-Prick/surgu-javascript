@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseRoute, visibleCoins, debounce, portfolioTotals, parsePortfolio, convert} from '../src/model.js';
+import {parseRoute, visibleCoins, debounce, portfolioTotals, parsePortfolio, multiplyQuote, positionSeries, optionalNumber} from '../src/model.js';
 
 test('hash routes use exact coin IDs',()=>{
   assert.deepEqual(parseRoute('#coin?id=bitcoin'),{page:'coin',id:'bitcoin'});
@@ -19,13 +19,34 @@ test('expired or invalid storage is safe; no made-up PnL',()=>{
   assert.deepEqual(parsePortfolio('oops'),[]);
   const values=[{coin:'a',name:'A',price:20,quantity:3},{coin:'b',name:'B',price:50,quantity:2}];
   assert.equal(parsePortfolio(JSON.stringify([...values,{coin:'x',name:'X',price:-1,quantity:2}])).length,2);
-  assert.deepEqual(({...portfolioTotals(values,{a:25,b:44}),rows:undefined}),{rows:undefined, invested:160,current:163,pnl:3,hasUnknown:false});
+  assert.deepEqual(({...portfolioTotals(values,{a:25,b:44}),rows:undefined}),{rows:undefined, invested:160,current:163,pnl:3,hasUnknown:false,totalOverflow:false});
   assert.equal(portfolioTotals(values,{a:25}).pnl,null);
 });
-test('converter does not invent a missing live rate',()=>{
-  assert.equal(convert(1000,2,'EUR',{EUR:.9}),1800);
-  assert.equal(convert(1000,2,'BTC',{BTC:1/50000}),.04);
-  assert.equal(convert(1000,2,'BTC',{}),null);
+test('current quotes validate amount and overflow',()=>{
+  assert.equal(multiplyQuote(900,2),1800);
+  assert.equal(multiplyQuote(.02,2),.04);
+  assert.equal(multiplyQuote(900,0),0);
+  for(const amount of [null,NaN,Infinity,-1,1e308]) assert.equal(multiplyQuote(900,amount),null);
+  for(const value of [null, '', '  ', false, [], {}]) assert.equal(optionalNumber(value),null);
+  for(const rate of [null,NaN,Infinity,-1]) assert.equal(multiplyQuote(rate,2),null);
+});
+test('historical position scales the exact endpoint series, including zero and fractions',()=>{
+  const points=[[1,4],[2,5]];
+  assert.deepEqual(positionSeries(points,1.5),[[1,6],[2,7.5]]);
+  assert.deepEqual(positionSeries(points,0),[[1,0],[2,0]]);
+  assert.deepEqual(points,[[1,4],[2,5]]);
+  assert.equal(positionSeries(points,null),null);
+  assert.equal(positionSeries(points,-1),null);
+  assert.equal(positionSeries([[1,Number.MAX_VALUE]],2),null);
+  assert.equal(positionSeries([],1),null);
+});
+test('portfolio never renders an infinite total as a price',()=>{
+  const tx={coin:'a',name:'A',price:1e308,quantity:1};
+  const totals=portfolioTotals([tx,tx],{a:1e308});
+  assert.equal(totals.invested,null);
+  assert.equal(totals.current,null);
+  assert.equal(totals.pnl,null);
+  assert.equal(totals.totalOverflow,true);
 });
 test('debounce keeps only final input',async()=>{
   const got=[];

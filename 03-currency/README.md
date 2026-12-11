@@ -32,3 +32,6 @@
 Автоматическая проверка модели: `node test.cjs`.
 
 Проверка обработчиков с тестовым DOM: `node test-ui.cjs`.
+
+Проверка в Chromium: `node test-browser.cjs` (нужен Playwright и браузер).
+Исполняемый файл Chromium можно указать через `CHROMIUM`; `LAB3_URL` позволяет проверить страницу по HTTP.

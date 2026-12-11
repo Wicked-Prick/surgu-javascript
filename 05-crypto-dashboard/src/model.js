@@ -1,5 +1,6 @@
 export const STORAGE_KEY = 'surgu-js5-portfolio-v1';
 export const RANGES = [1, 7, 30, 365];
+export const CURRENCIES = ['USD', 'EUR', 'BTC'];
 export const SORT_FIELDS = ['rank', 'name', 'price', 'change', 'cap'];
 export const DEMO = new URLSearchParams(globalThis.location?.search).get('demo') === '1';
 
@@ -19,7 +20,7 @@ export function debounce(fn, ms = 300) {
 }
 
 export function optionalNumber(value) {
-  if (value === '' || value == null) return null;
+  if (value == null || !['number', 'string'].includes(typeof value) || String(value).trim() === '') return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
@@ -52,20 +53,28 @@ export function portfolioTotals(transactions, prices) {
   let invested = 0, current = 0, hasUnknown = false;
   const rows = transactions.map(row => {
     const cost = row.quantity * row.price;
-    const live = Object.hasOwn(prices, row.coin) && Number.isFinite(prices[row.coin])
-      ? prices[row.coin] * row.quantity : null;
+    const live = Object.hasOwn(prices, row.coin) ? multiplyQuote(prices[row.coin], row.quantity) : null;
     invested += cost;
     if (live == null) hasUnknown = true;
     else current += live;
     return {...row, cost, live, pnl: live == null ? null : live-cost};
   });
-  return {rows, invested, current:hasUnknown ? null : current, pnl:hasUnknown ? null : current-invested, hasUnknown};
+  const totalOverflow = !Number.isFinite(invested) || !Number.isFinite(current);
+  return {rows, invested:Number.isFinite(invested) ? invested : null,
+    current:hasUnknown || totalOverflow ? null : current,
+    pnl:hasUnknown || totalOverflow ? null : current-invested, hasUnknown, totalOverflow};
 }
 
-export function convert(usd, amount, unit, rates) {
-  if (!Number.isFinite(usd) || !Number.isFinite(amount) || amount < 0) return null;
-  const rate = rates[unit];
-  return Number.isFinite(rate) ? usd*amount*rate : null;
+export function multiplyQuote(unitPrice, amount) {
+  if (!Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(amount) || amount < 0) return null;
+  const value = unitPrice * amount;
+  return Number.isFinite(value) ? value : null;
+}
+
+export function positionSeries(points, amount) {
+  if (!points?.length || !Number.isFinite(amount) || amount < 0) return null;
+  const series = points.map(([t, price]) => [t, multiplyQuote(price, amount)]);
+  return series.every(([,value]) => value !== null) ? series : null;
 }
 
 export function createState(storage, hash) {
@@ -73,8 +82,8 @@ export function createState(storage, hash) {
   try { saved = storage.getItem(STORAGE_KEY); } catch { saved = null; }
   return {
     route:parseRoute(hash), filters:{query:'', min:'', max:''}, sort:{field:'rank',direction:1},
-    coins:[], prices:Object.create(null), portfolio:parsePortfolio(saved), updatedAt:null,
+    coins:[], prices:Object.create(null), quotes:Object.create(null), portfolio:parsePortfolio(saved), updatedAt:null,
     marketsLoading:false, marketError:null, portfolioNotice:'',
-    coin:{days:7, amount:'1', currency:'USD', rates:{USD:1}, cache:Object.create(null), historyLoading:false, error:null},
+    coin:{days:7, amount:'1', currency:'USD', cache:Object.create(null), historyLoading:false, historyError:null, quoteLoading:false, quoteError:null},
   };
 }

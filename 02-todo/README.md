@@ -24,3 +24,6 @@ localStorage для файлов, запустите в этой папке `pyt
 [Исходный макет Figma](https://www.figma.com/design/zi6gK26WM4qf38U8DvL0uq/?node-id=675-46)
 использован как ориентир: светло-серые экраны списка и редактора, карточки
 задач и акцентные кнопки. Иллюстрация пустого списка выполнена отдельно в SVG.
+
+Проверка в Chromium: `node browser-smoke.cjs` (`playwright-core` и Chromium).
+Исполняемый файл браузера можно указать через `CHROMIUM_EXECUTABLE`.

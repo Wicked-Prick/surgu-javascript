@@ -30,7 +30,7 @@ h1 { margin: 0; color: var(--muted); font: 650 clamp(1.7rem, 4vw, 2.25rem) ui-mo
 .typing-area { position: relative; border-radius: .3rem; padding: .15rem 0; }
 .typing-area:focus-within { outline: 1px solid #53596a; outline-offset: .35rem }
 .viewport { font: clamp(1.4rem, 3.1vw, 2rem)/1.46 ui-monospace, Consolas, monospace; height: 4.38em; overflow: hidden; overflow-wrap: anywhere; color: var(--muted) }
-.word { display: inline-block; white-space: pre; max-width: 100%; vertical-align: top; }
+.word { display: inline-block; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; vertical-align: top; }
 .word.mixed { text-decoration: underline; text-decoration-color: var(--error); text-underline-offset: .19em; }
 .correct { color: #fff }
 .wrong { color: var(--error); text-decoration: underline; text-underline-offset: .19em }
