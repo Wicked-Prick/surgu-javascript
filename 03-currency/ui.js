@@ -10,6 +10,7 @@
   const search = document.querySelector('#search');
   const list = document.querySelector('#currency-list');
   let choosing = null;
+  let renderedQuery = null;
 
   function renderMain() {
     const { active, codes, amounts } = model.state;
@@ -37,7 +38,10 @@
 
   function renderPicker() {
     if (choosing === null) return;
-    const matches = filterCurrencies(search.value);
+    // change also fires on blur; keep the clicked row if input already rendered it.
+    const query = search.value;
+    if (renderedQuery === query) return;
+    const matches = filterCurrencies(query);
     const fragment = document.createDocumentFragment();
     for (const currency of matches) {
       const item = document.createElement('li');
@@ -68,10 +72,12 @@
       fragment.append(empty);
     }
     list.replaceChildren(fragment);
+    renderedQuery = query;
   }
 
   function openPicker(index) {
     choosing = index;
+    renderedQuery = null;
     search.value = '';
     mainScreen.hidden = true;
     pickerScreen.hidden = false;
