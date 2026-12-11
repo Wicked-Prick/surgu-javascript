@@ -1,10 +1,9 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const { currencies } = require('./converter.js');
 
 (async () => {
+  const { currencies } = await import('./converter.mjs');
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || undefined,
     args: ['--disable-dev-shm-usage', '--disable-gpu'],
@@ -14,11 +13,11 @@ const { currencies } = require('./converter.js');
   const failures = [];
   const passed = [];
   try {
-    const page = await browser.newPage({ viewport: { width: 360, height: 800 }, offline: true });
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => failures.push(request.url()));
     page.setDefaultTimeout(4500);
-    const entry = process.env.LAB3_URL || pathToFileURL(path.resolve(__dirname, 'index.html')).href;
+    const entry = process.env.LAB3_URL || 'http://127.0.0.1:8000/03-currency/';
     const field = index => page.locator('[data-field="' + index + '"]');
     const chooser = index => page.locator('[data-choose="' + index + '"]');
     const choice = code => page.locator('[data-currency="' + code + '"]');
@@ -32,7 +31,9 @@ const { currencies } = require('./converter.js');
     const main = page.locator('#main-screen');
     const picker = page.locator('#picker-screen');
 
-    if (entry.startsWith('http')) await page.context().setOffline(false);
+    const origin = new URL(entry).origin;
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort());
     await page.goto(entry);
     await visible(main);
     await hidden(picker);

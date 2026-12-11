@@ -1,5 +1,5 @@
-const assert = require('node:assert/strict');
-const { convert, filterCurrencies, appendKey, createConverter } = require('./converter.js');
+import assert from 'node:assert/strict';
+import { convert, filterCurrencies, appendKey, CurrencyConverter } from './converter.mjs';
 assert.equal(convert(7500, 'RUB', 'USD'), 100);
 assert.equal(convert(100, 'USD', 'RUB'), 7500);
 assert.equal(convert(100, 'JPY', 'RUB'), 49);
@@ -18,7 +18,7 @@ assert.equal(appendKey('0,', '5'), '0,5');
 assert.equal(appendKey('0,5', 'Backspace'), '0,');
 assert.equal(appendKey('42', 'AC'), '0');
 assert.equal(appendKey('123456789012', '3'), '123456789012');
-const model = createConverter();
+const model = new CurrencyConverter();
 assert.deepEqual(model.state.amounts, ['7500', '100']);
 model.selectField(1);
 for (const key of ['AC', '2', '0']) model.press(key);
@@ -29,7 +29,7 @@ assert.ok(Math.abs(Number(model.state.amounts[0].replace(',', '.')) - 1500 / 0.4
 model.selectCurrency(0, 'USD');
 assert.deepEqual(model.state.amounts, ['20', '20']);
 console.log('23 проверки конвертации, ввода, поиска и состояния выполнены.');
-const tiny = createConverter();
+const tiny = new CurrencyConverter();
 for (const key of ['AC', ',', ...'00000000001']) tiny.press(key);
 assert.ok(Number(tiny.state.amounts[1].replace(',', '.')) > 0);
 tiny.selectField(1);
@@ -52,3 +52,9 @@ for (const [source, sourceRate] of units) {
   }
 }
 console.log('Проверены все 169 валютных пар.');
+
+const snapshot = model.state;
+snapshot.codes[0] = 'INVALID';
+snapshot.amounts[0] = 'INVALID';
+assert.deepEqual(model.state, { active: 1, codes: ['USD', 'USD'], amounts: ['20', '20'] });
+assert.deepEqual(new CurrencyConverter().state, { active: 0, codes: ['RUB', 'USD'], amounts: ['7500', '100'] });

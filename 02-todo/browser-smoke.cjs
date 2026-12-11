@@ -2,17 +2,16 @@
 
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { pathToFileURL } = require("node:url");
-const { chromium } = require("playwright-core");
-const { STORAGE_KEY } = require("./todo.js");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
-const url = process.env.TODO_TEST_URL || pathToFileURL(path.join(__dirname, "index.html")).href;
-const browserPath = process.env.CHROMIUM_EXECUTABLE;
+const url = process.env.TODO_TEST_URL || "http://127.0.0.1:8000/02-todo/";
+const browserPath = process.env.BROWSER_PATH || process.env.CHROMIUM_EXECUTABLE;
 const evidencePath = process.env.TODO_TEST_EVIDENCE;
 
 async function main() {
+  const { STORAGE_KEY } = await import("./task-store.mjs");
   const b = await chromium.launch({ executablePath: browserPath, headless: true,
-    args: ["--disable-dev-shm-usage"] });
+    args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   try {
     const p = await b.newPage({ viewport: { width: 320, height: 640 } });
     p.setDefaultTimeout(4000);

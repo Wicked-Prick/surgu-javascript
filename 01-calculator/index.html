@@ -55,97 +55,11 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
   </div>
   <div class="keys" id="keys"></div>
 </main>
-<script>
-const symbols = { '/': '÷', '*': '×', '-': '−' };
+<script type="module">
+  import { Calculator } from './calculator.mjs';
+  import { mountCalculator } from './calculator-view.mjs';
 
-function makeCalculator() {
-  let leftLabel = '', completed = '', percentLabel = '';
-  let input = '0', left = null, op = null;
-  let fresh = true, memory = 0;
-  const number = () => Number(input.replace(',', '.'));
-  const show = n => Number.isFinite(n)
-    ? String(Number(n.toPrecision(12))).replace('.', ',') : 'Ошибка';
-  const calc = (a, sign, b) => ({
-    '+': () => a + b, '-': () => a - b,
-    '*': () => a * b, '/': () => b === 0 ? NaN : a / b
-  }[sign]());
-
-  const operation = (right = '') =>
-    leftLabel + ' ' + (symbols[op] ?? op) + (right ? ' ' + right : '');
-
-  return function press(key) {
-    if (key === 'AC') {
-      input = '0'; left = op = null; fresh = true;
-      leftLabel = completed = percentLabel = '';
-    } else if (/^[0-9,]$/.test(key)) {
-      if (fresh || percentLabel || input === 'Ошибка' || input.includes('e')) input = '0';
-      completed = percentLabel = '';
-      fresh = false;
-      if (key === ',') { if (!input.includes(',')) input += ','; }
-      else if (input === '0') input = key;
-      else if (input.replace(',', '').replace('-', '').length < 12) input += key;
-    } else if (['+', '-', '*', '/'].includes(key) && Number.isFinite(number())) {
-      if (op && !fresh) {
-        completed = operation(percentLabel || input);
-        input = show(calc(left, op, number()));
-      }
-      if (input === 'Ошибка') {
-        left = op = null; fresh = true; percentLabel = '';
-      } else {
-        if (!op || !fresh) leftLabel = percentLabel && !op ? show(number()) : input;
-        left = number(); op = key; fresh = true;
-        completed = percentLabel = '';
-      }
-    } else if (key === '=' && op && !fresh) {
-      completed = operation(percentLabel || input) + ' =';
-      input = show(calc(left, op, number()));
-      left = op = null; fresh = true; percentLabel = '';
-    } else if (key === '%' && (!op || !fresh) && Number.isFinite(number())) {
-      percentLabel = input + '%';
-      completed = '';
-      const n = number() / 100;
-      input = show(op === '+' || op === '-' ? left * n : n);
-    } else if (key === 'MC') {
-      memory = 0;
-    } else if (key === 'MR') {
-      input = show(memory); fresh = false; completed = percentLabel = '';
-    } else if (Number.isFinite(number())) {
-      if (key === 'MS') memory = number();
-      if (key === 'M+') memory += number();
-      if (key === 'M-') memory -= number();
-    }
-    return {
-      value: input,
-      expression: op ? operation(fresh ? '' : percentLabel || input) : completed || percentLabel
-    };
-  };
-}
-
-const press = makeCalculator();
-const display = document.querySelector('#display');
-const keys = document.querySelector('#keys');
-const expression = document.querySelector('#expression');
-const names = { '/': 'Разделить', '*': 'Умножить', '-': 'Вычесть', '+': 'Сложить',
-  '=': 'Равно', '%': 'Процент', ',': 'Десятичная запятая', AC: 'Очистить ввод',
-  MC: 'Очистить память', MR: 'Прочитать из памяти', MS: 'Записать в память',
-  'M+': 'Прибавить к памяти', 'M-': 'Вычесть из памяти' };
-
-for (const key of ['M+','M-','MR','MS', 'AC','MC','%','/',
-                   '7','8','9','*', '4','5','6','-', '1','2','3','+', '0',',','=']) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = symbols[key] ?? key;
-  if (names[key]) button.setAttribute('aria-label', names[key]);
-  button.className = key === '0' ? 'zero' : ['+', '-', '*', '/', '='].includes(key)
-    ? 'operator' : names[key] && key !== ',' ? 'system' : '';
-  button.addEventListener('click', () => {
-    const state = press(key);
-    expression.textContent = state.expression;
-    display.textContent = state.value;
-    display.classList.toggle('long', display.textContent.length > 8);
-  });
-  keys.append(button);
-}
+  mountCalculator(document, new Calculator());
 </script>
 </body>
 </html>

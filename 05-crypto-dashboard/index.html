@@ -6,7 +6,10 @@
 <title>Крипторынок и портфель</title>
 <link rel="stylesheet" href="./style.css">
 <script src="./vendor/chart.umd.js" defer></script>
-<script type="module" src="./src/app.js"></script>
+<script type="module">
+  import { CryptoDashboard } from './src/app.js';
+  new CryptoDashboard().start();
+</script>
 </head>
 <body>
 <header class="wrap top">

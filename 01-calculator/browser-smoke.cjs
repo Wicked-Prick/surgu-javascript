@@ -1,11 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
-const {pathToFileURL} = require('node:url');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
-const src = fs.readFileSync(path.join(__dirname,'test.cjs'),'utf8');
-const cases = vm.runInNewContext(src.slice(src.indexOf('const cases='),src.indexOf('for(const [seq'))+'cases');
+const cases = require('./cases.cjs');
+const url = process.env.CALCULATOR_TEST_URL || 'http://127.0.0.1:8000/01-calculator/';
 const names={'+':'Сложить','-':'Вычесть','*':'Умножить','/':'Разделить','=':'Равно','%':'Процент',',':'Десятичная запятая',AC:'Очистить ввод',MC:'Очистить память',MS:'Записать в память',MR:'Прочитать из памяти','M+':'Прибавить к памяти','M-':'Вычесть из памяти'};
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH || undefined, args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -13,7 +9,8 @@ const names={'+':'Сложить','-':'Вычесть','*':'Умножить','/
     const page=await browser.newPage({viewport:{width:320,height:680}});
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
-    await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href);
+    assert.equal((await page.goto(url))?.ok(), true);
+    await page.getByRole('button', { name: 'Очистить ввод', exact: true }).waitFor();
     const btn=k=>page.getByRole('button',{name:names[k]??k,exact:true});
     const result=page.locator('#display'),expression=page.locator('#expression');
     const click=async(...ks)=>{for(const k of ks)await btn(k).click();};

@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { createStore, parseTasks, STORAGE_KEY } = require("./todo.js");
+const model = import("./task-store.mjs");
+const ui = import("./todo-view.mjs");
 
 function memory() {
   const data = new Map([["preexisting", "untouched"]]);
@@ -10,14 +11,19 @@ function memory() {
     removeItem: key => data.delete(key),
   };
 }
-test("create, rename, toggle and delete with persistent storage", () => {
+const createList = async (storage, warn, makeId) => {
+  const { TaskList, browserTaskStorage } = await model;
+  return new TaskList(browserTaskStorage(storage, warn), makeId);
+};
+test("create, rename, toggle and delete with persistent storage", async () => {
   const storage = memory();
-  const app = createStore(storage, () => {}, () => "one");
+  const { STORAGE_KEY } = await model;
+  const app = await createList(storage, () => {}, () => "one");
   assert.equal(app.renameOrCreate("  Повторить Set  "), true);
   assert.deepEqual(app.list(), [{ id: "one", text: "Повторить Set", done: false }]);
   assert.equal(app.renameOrCreate("Проверить Map", "one"), true);
   assert.equal(app.setDone("one"), true);
-  const reopened = createStore(storage);
+  const reopened = await createList(storage);
   assert.deepEqual(reopened.list(), [{ id: "one", text: "Проверить Map", done: true }]);
   assert.equal(reopened.setDone("one"), true);
   assert.equal(reopened.list()[0].done, false);
@@ -25,8 +31,8 @@ test("create, rename, toggle and delete with persistent storage", () => {
   assert.equal(storage.getItem(STORAGE_KEY), null);
   assert.equal(storage.getItem("preexisting"), "untouched");
 });
-test("different IDs, invalid input and missing IDs", () => {
-  const app = createStore(memory(), () => {}, () => "same");
+test("different IDs, invalid input and missing IDs", async () => {
+  const app = await createList(memory(), () => {}, () => "same");
   assert.equal(app.renameOrCreate("   "), false);
   assert.equal(app.renameOrCreate("x".repeat(161)), false);
   assert.equal(app.renameOrCreate("ok", "missing"), false);
@@ -36,21 +42,22 @@ test("different IDs, invalid input and missing IDs", () => {
   app.renameOrCreate("B");
   assert.deepEqual(app.list().map(x => x.id), ["same", "same-1"]);
 });
-test("malformed storage and duplicate records", () => {
+test("malformed storage and duplicate records", async () => {
+  const { parseTasks } = await model;
   assert.deepEqual(parseTasks("broken"), []);
   assert.deepEqual(parseTasks('{"a":1}'), []);
   assert.deepEqual(parseTasks('[null,{"id":"a","text":"ok","done":false},{"id":"a","text":"again","done":true}]'),
     [{id:"a",text:"ok",done:false}]);
 });
-test("session still works if browser blocks storage", () => {
+test("session still works if browser blocks storage", async () => {
   let warnings = 0;
-  const app = createStore(undefined, () => warnings++, () => "one");
+  const app = await createList(undefined, () => warnings++, () => "one");
   app.renameOrCreate("Черновик");
   assert.equal(app.list()[0].text, "Черновик");
   assert.equal(warnings, 2);
 });
-test("UI entry point wires dialog, edit, checkbox, and deletion", () => {
-  const { mount } = require("./todo.js");
+test("UI entry point wires dialog, edit, checkbox, and deletion", async () => {
+  const { mountTodo } = await ui;
   function node() {
     return {
       events: {}, textContent: "", children: [], dataset: {}, isConnected: true,
@@ -83,7 +90,7 @@ test("UI entry point wires dialog, edit, checkbox, and deletion", () => {
   form.reset = () => { input.value = ""; };
   modal.showModal = () => { modal.open = true; };
   modal.close = () => { modal.open = false; modal.emit("close"); };
-  mount(doc);
+  mountTodo(doc);
   assert.equal(el("empty").hidden,false);
   el("add").emit("click");
   assert.equal(modal.open, true);
@@ -104,10 +111,19 @@ test("UI entry point wires dialog, edit, checkbox, and deletion", () => {
   list.children[0].querySelector("input").emit("change");
   assert.equal(list.children[0].querySelector("input").checked,true);
   assert.equal(list.children[0].classList.done,true);
-  mount(doc);
+  mountTodo(doc);
   assert.equal(list.children[0].querySelector(".task-text").textContent,"Повторить Map");
   assert.equal(list.children[0].querySelector("input").checked,true);
   list.children[0].querySelector(".delete").emit("click");
   assert.equal(list.children.length,0);
   assert.equal(el("empty").hidden,false);
+});
+
+test("returned task records do not mutate the model", async () => {
+  const list = await createList(memory(), () => {}, () => "one");
+  list.renameOrCreate("Исходный заголовок");
+  const snapshot = list.list();
+  snapshot[0].text = "Внешнее изменение";
+  snapshot.length = 0;
+  assert.equal(list.list()[0].text, "Исходный заголовок");
 });

@@ -1,11 +1,7 @@
-'use strict';
-
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const core = require('./core.js');
-const { evaluate, createTest, generateText } = core;
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluate, TypingSession, generateText } from './core.mjs';
+import { TypingTestApp } from './app.mjs';
 
 test('правильная и ошибочная буквы, частично правильное слово', () => {
   const view = evaluate('кот дом', 'кат');
@@ -30,7 +26,7 @@ test('ведущий пробел — лишний, бэкспейс снима�
 });
 
 test('таймер не течёт до первого ввода и замораживает результат в срок', () => {
-  const session = createTest({ mode: 'time', size: 15 });
+  const session = new TypingSession({ mode: 'time', size: 15 });
   const a = session.tick(5000);
   assert.equal(a.remaining, 15);
   assert.equal(a.phase, 'ready');
@@ -43,7 +39,7 @@ test('таймер не течёт до первого ввода и замор�
 });
 
 test('режим «По словам» заканчивается на последнем слове', () => {
-  const session = createTest({ mode: 'words', size: 10 });
+  const session = new TypingSession({ mode: 'words', size: 10 });
   const { target } = session.restart();
   assert.equal(target.split(' ').length, 10);
   assert.equal(session.input(target.slice(0, -1), 100).phase, 'running');
@@ -54,7 +50,7 @@ test('режим «По словам» заканчивается на посл�
 });
 
 test('режим времени продлевает длинный текст без изменения уже набранного', () => {
-  const session = createTest({ mode: 'time', size: 120 });
+  const session = new TypingSession({ mode: 'time', size: 120 });
   const initial = session.restart();
   const next = session.input(initial.target, 1000);
   assert.equal(next.phase, 'running');
@@ -63,7 +59,7 @@ test('режим времени продлевает длинный текст �
 });
 
 test('повтор сохраняет текст и режим, следующий тест меняет текст', () => {
-  const session = createTest({ mode: 'words', size: 25 });
+  const session = new TypingSession({ mode: 'words', size: 25 });
   const a = session.restart();
   session.input('x', 100);
   const replay = session.restart();
@@ -105,10 +101,11 @@ test('экран приложения: режим, объём, ввод, пов�
   const document = { getElementById: id => els[id], createElement: () => new Element(),
     createDocumentFragment: () => new Element() };
   let timed;
-  vm.runInNewContext(fs.readFileSync(require.resolve('./app.js'), 'utf8'), {
-    document, TypingCore: core, getComputedStyle: () => ({ lineHeight: '28px' }),
-    performance: { now: () => 100 }, setInterval: fn => { timed = fn; return 1; },
-    clearInterval: () => { timed = undefined; }
+  new TypingTestApp(document, {
+    computedStyle: () => ({ lineHeight: '28px' }),
+    now: () => 100,
+    scheduleTick: fn => { timed = fn; return 1; },
+    cancelTick: () => { timed = undefined; }
   });
   assert.equal(els.counter.textContent, '30 с');
   els.modes.events.click({ target: els.modes.children[1] });

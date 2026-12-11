@@ -1,8 +1,5 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
+import assert from 'node:assert/strict';
+import { CurrencyConverterApp } from './ui.mjs';
 
 class Element {
   constructor() {
@@ -42,13 +39,7 @@ const doc = Object.assign(new Element(), {
 });
 refs.get('#picker-screen').hidden = true;
 
-const context = { document: doc };
-context.window = context;
-vm.createContext(context);
-const html = read('index.html');
-for (const [, file] of html.matchAll(/<script defer src="([^"]+)"><\/script>/g)) {
-  vm.runInContext(read(file), context, { filename: file });
-}
+new CurrencyConverterApp(doc);
 
 const press = key => {
   const button = new Element();
@@ -95,4 +86,4 @@ assert.ok(list.children.length > 1);
 assert.equal(list.children.find(row => row.children[0]?.dataset.currency === 'JPY').children[0].attrs['aria-pressed'], 'true');
 doc.dispatch('keydown', { key: 'Escape' });
 assert.ok(refs.get('#picker-screen').hidden);
-console.log('Проверена связка index.html → ui.js: ввод, обе стороны, поиск input/change, выбор, выход.');
+console.log('Проверена связка CurrencyConverterApp: ввод, обе стороны, поиск input/change, выбор, выход.');

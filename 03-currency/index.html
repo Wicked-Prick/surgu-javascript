@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Конвертер валют</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="converter.js"></script>
-  <script defer src="ui.js"></script>
+  <script type="module">
+    import { CurrencyConverterApp } from './ui.mjs';
+
+    new CurrencyConverterApp(document);
+  </script>
 </head>
 <body>
   <main class="phone">

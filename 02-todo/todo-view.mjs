@@ -1,80 +1,6 @@
-"use strict";
+import { TaskList, browserTaskStorage } from "./task-store.mjs";
 
-const STORAGE_KEY = "surgu-todo-tasks-v1";
-
-function parseTasks(json) {
-  try {
-    const data = JSON.parse(json ?? "[]");
-    if (!Array.isArray(data)) return [];
-    const ids = new Set();
-    return data.filter(task => {
-      if (!task || typeof task.id !== "string" || ids.has(task.id) ||
-          typeof task.text !== "string" || typeof task.done !== "boolean") return false;
-      ids.add(task.id);
-      return true;
-    });
-  } catch {
-    return [];
-  }
-}
-
-function createStore(storage, warn = () => {}, makeId = () =>
-  globalThis.crypto?.randomUUID?.() ??
-  Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)) {
-  let tasks = [];
-  try {
-    tasks = parseTasks(storage.getItem(STORAGE_KEY));
-  } catch {
-    warn();
-  }
-
-  function save() {
-    try {
-      if (tasks.length) storage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-      else storage.removeItem(STORAGE_KEY);
-    } catch {
-      warn();
-    }
-  }
-
-  function renameOrCreate(text, id = null) {
-    const clean = text.trim();
-    if (!clean || clean.length > 160) return false;
-    if (id === null) {
-      let unique = makeId();
-      for (let suffix = 1; tasks.some(task => task.id === unique); suffix++) {
-        unique = makeId() + "-" + suffix;
-      }
-      tasks.push({ id: unique, text: clean, done: false });
-    } else {
-      const task = tasks.find(candidate => candidate.id === id);
-      if (!task) return false;
-      task.text = clean;
-    }
-    save();
-    return true;
-  }
-
-  function deleteItem(id) {
-    const index = tasks.findIndex(task => task.id === id);
-    if (index < 0) return false;
-    tasks.splice(index, 1);
-    save();
-    return true;
-  }
-
-  function setDone(id) {
-    const task = tasks.find(candidate => candidate.id === id);
-    if (!task) return false;
-    task.done = !task.done;
-    save();
-    return true;
-  }
-
-  return { renameOrCreate, deleteItem, setDone, list: () => tasks.map(task => ({ ...task })) };
-}
-
-function mount(doc) {
+export function mountTodo(doc, createRepository = browserTaskStorage) {
   const panel = doc.querySelector("#tasks");
   const empty = doc.querySelector("#empty");
   const count = doc.querySelector("#count");
@@ -100,7 +26,7 @@ function mount(doc) {
   } catch {
     warn();
   }
-  const store = createStore(storage, warn);
+  const store = new TaskList(createRepository(storage, warn));
 
   function openModal(id = null, trigger = add) {
     previousFocus = trigger;
@@ -185,6 +111,3 @@ function mount(doc) {
   });
   renderTodoList();
 }
-
-if (typeof document !== "undefined") mount(document);
-if (typeof module !== "undefined") module.exports = { createStore, parseTasks, STORAGE_KEY, mount };

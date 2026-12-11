@@ -1,7 +1,5 @@
 'use strict';
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 
 async function run() {
@@ -14,7 +12,7 @@ async function run() {
   try {
     const page = await browser.newPage({ viewport: { width: 1000, height: 690 } });
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(pathToFileURL(path.resolve(__dirname, 'index.html')).href);
+    await page.goto(process.env.LAB4_URL || 'http://127.0.0.1:8000/04-typing-test/');
     await page.clock.install();
     const box = page.locator('#typing');
     const start = page.getByRole('button', { name: /Начать тест/ });
