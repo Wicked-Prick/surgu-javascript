@@ -26,8 +26,20 @@ const {spawn}=require('node:child_process');
     await page.locator('#search').fill('');
     await page.getByRole('link',{name:'Bitcoin (BTC)'}).click();
     await page.waitForFunction(()=>Chart.getChart('chart')?.data.datasets[0].data.length===25);
-    await page.locator('#range').selectOption('365');
-    await page.waitForFunction(()=>!document.getElementById('chart-note').textContent);
+    const series = await page.evaluate(()=>Chart.getChart('chart').data.datasets[0].data);
+    for (const days of ['1','30','365','7']) {
+      const previousLabel = await page.evaluate(()=>Chart.getChart('chart').data.labels[0]);
+      await page.locator('#range').selectOption(days);
+      await page.waitForFunction(label=>{
+        const current = Chart.getChart('chart');
+        return current && current.data.labels[0] !== label && !document.getElementById('chart-note').textContent;
+      }, previousLabel);
+      const points = await page.evaluate(()=>Chart.getChart('chart').data.datasets[0].data);
+      assert.equal(points.length, 25);
+      assert.equal(points.at(-1), 65000);
+      if (days === '7') assert.deepEqual(points, series, 'Returning to a range should restore its series');
+      else assert.notDeepEqual(points, series, 'Switching ranges should change prices, not just dates');
+    }
     await page.locator('#currency').selectOption('EUR');
     await page.waitForFunction(()=>document.getElementById('conversion').textContent.includes('59') && document.getElementById('conversion').textContent.includes('€'));
     await page.goBack();

@@ -59,10 +59,18 @@ export async function history(id, days, signal) {
   if (DEMO) {
     const coin = demoCoins.find(c=>c.id===id);
     if (!coin) throw new RequestError('Этой монеты нет в учебных данных.',404);
-    const now = Date.now();
-    return Array.from({length:25},(_,i) => [
-      now-(24-i)*days*86400000/24,coin.price*(0.89+i*0.11/24+0.03*Math.sin(i/2))
-    ]);
+    const hour = 3_600_000;
+    const end = Math.floor(Date.now()/hour)*hour;
+    // Sample one synthetic history at different intervals, not one curve with new labels.
+    const phase = demoCoins.indexOf(coin);
+    return Array.from({length:25},(_,i) => {
+      const age = (24-i)*days/24;
+      const change = -0.18*age/(age+45) +
+        0.06*(Math.cos(age/22+phase)-Math.cos(phase)) +
+        0.025*(Math.sin(age*1.1+phase)-Math.sin(phase)) +
+        0.008*(Math.sin(age*9+phase)-Math.sin(phase));
+      return [end-age*24*hour, coin.price*(1+change)];
+    });
   }
   const data = await request('/coins/'+encodeURIComponent(id)+'/market_chart',{vs_currency:'usd',days}, signal);
   if (!Array.isArray(data?.prices)) throw new RequestError('История цены отсутствует в ответе.');
