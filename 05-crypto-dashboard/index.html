@@ -41,8 +41,15 @@
     <h2 id="coin-title">Монета</h2>
     <p id="coin-quote"></p>
     <label>Период
-      <select id="range"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="365">1 год</option></select>
+      <select id="range"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="365">1 год</option><option value="custom">Свой диапазон</option></select>
     </label>
+    <form id="date-range" class="filters" hidden novalidate>
+      <label>С <input name="from" type="date" required aria-describedby="range-help range-error"></label>
+      <label>По <input name="to" type="date" required aria-describedby="range-help range-error"></label>
+      <button type="submit">Применить</button>
+    </form>
+    <p id="range-help" hidden>Даты по UTC, последний день включён. Доступны последние 365 дней.</p>
+    <p id="range-error" role="status" hidden></p>
     <h3>Стоимость позиции</h3>
     <div class="filters">
       <label>Количество монет <input id="amount" type="number" min="0" step="any" value="1" aria-describedby="chart-explainer"></label>

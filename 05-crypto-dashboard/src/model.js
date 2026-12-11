@@ -1,5 +1,32 @@
 export const STORAGE_KEY = 'surgu-js5-portfolio-v1';
 export const RANGES = [1, 7, 30, 365];
+const DAY = 86_400_000;
+const dateOnly = time => new Date(time).toISOString().slice(0,10);
+
+export function dateWindow(now=Date.now()) {
+  const end = Math.floor(now/DAY)*DAY;
+  return {min:dateOnly(end-364*DAY), defaultFrom:dateOnly(end-6*DAY), max:dateOnly(end)};
+}
+
+export function parseDateRange(from, to, now=Date.now()) {
+  function parse(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const time = Date.parse(value+'T00:00:00Z');
+    return Number.isFinite(time) && dateOnly(time)===value ? time : null;
+  }
+  const start = parse(from), last = parse(to), window = dateWindow(now);
+  if (start===null || last===null) return {error:'Укажи обе даты.'};
+  if (start>last) return {error:'Начальная дата должна быть не позже конечной.'};
+  if (to>window.max) return {error:'Конечная дата не может быть в будущем.'};
+  if (from<window.min) return {error:'Выбери даты за последние 365 дней.'};
+  return {range:{start,end:last+DAY}};
+}
+
+export const rangeKey = (id, period, currency) => [
+  id,currency,typeof period==='number' ? period : period ? period.start+'/'+period.end : 'custom'
+].join(':');
+
+export const selectedPeriod = info => info.customMode ? info.customRange : info.days;
 export const CURRENCIES = ['USD', 'EUR', 'BTC'];
 export const SORT_FIELDS = ['rank', 'name', 'price', 'change', 'cap'];
 export const DEMO = new URLSearchParams(globalThis.location?.search).get('demo') === '1';
@@ -84,6 +111,6 @@ export function createState(storage, hash) {
     route:parseRoute(hash), filters:{query:'', min:'', max:''}, sort:{field:'rank',direction:1},
     coins:[], prices:Object.create(null), quotes:Object.create(null), portfolio:parsePortfolio(saved), updatedAt:null,
     marketsLoading:false, marketError:null, portfolioNotice:'',
-    coin:{days:7, amount:'1', currency:'USD', cache:Object.create(null), historyLoading:false, historyError:null, quoteLoading:false, quoteError:null},
+    coin:{days:7, customMode:false, customRange:null, amount:'1', currency:'USD', cache:Object.create(null), historyLoading:false, historyError:null, quoteLoading:false, quoteError:null},
   };
 }

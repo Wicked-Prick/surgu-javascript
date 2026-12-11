@@ -1,5 +1,5 @@
 import {markets, quotes, history} from './api.js';
-import {STORAGE_KEY, CURRENCIES, DEMO, RANGES, SORT_FIELDS, createState, debounce, parseRoute, parsePortfolio} from './model.js';
+import {STORAGE_KEY, CURRENCIES, DEMO, RANGES, SORT_FIELDS, createState, debounce, parseRoute, parsePortfolio, dateWindow, parseDateRange, rangeKey, selectedPeriod} from './model.js';
 import {byId, render} from './view.js';
 
 let storage;
@@ -14,7 +14,6 @@ const setError=(target,key,error)=>{
   }
   ui();
 };
-const cacheKey=(id,days,currency)=>id+':'+days+':'+currency;
 const validQuote=n=>Number.isFinite(n)&&n>=0;
 
 function applyQuote(id, quote) {
@@ -50,15 +49,15 @@ async function refreshHistory(force=false) {
   if(state.route.page!=='coin') return;
   historyController?.abort();
   const controller=historyController=new AbortController();
-  const id=state.route.id, {days,currency,cache}=state.coin;
-  const key=cacheKey(id,days,currency), saved=cache[key];
+  const id=state.route.id, {currency,cache}=state.coin, period=selectedPeriod(state.coin);
+  const key=rangeKey(id,period,currency), saved=cache[key];
   state.coin.historyError=null;
-  state.coin.historyLoading=force||!saved||Date.now()-saved.at>5*60_000;
+  state.coin.historyLoading=Boolean(period&&(force||!saved||Date.now()-saved.at>5*60_000));
   ui();
   if(!state.coin.historyLoading) return;
   const timeout=setTimeout(()=>controller.abort('timeout'),12000);
   try {
-    const points=await history(id,days,currency,controller.signal);
+    const points=await history(id,period,currency,controller.signal);
     if(historyController===controller) cache[key]={at:Date.now(),points};
   } catch(error) {
     if(historyController===controller) {
@@ -103,9 +102,35 @@ byId('market-table').addEventListener('click',e=>{
   if(!SORT_FIELDS.includes(field)) return;
   state.sort={field,direction:state.sort.field===field?-state.sort.direction:1}; ui();
 });
+const dates=byId('date-range'), rangeHelp=byId('range-help'), rangeError=byId('range-error');
+const from=dates.elements.from, to=dates.elements.to;
+const clearRangeError=()=>{rangeError.hidden=true; rangeError.textContent='';};
+const dateLimits=()=>{
+  const window=dateWindow();
+  from.min=to.min=window.min;
+  from.max=to.max=window.max;
+  if(!from.value) from.value=window.defaultFrom;
+  if(!to.value) to.value=window.max;
+};
+dateLimits();
 byId('range').addEventListener('change',e=>{
-  const days=Number(e.target.value);
-  if(RANGES.includes(days)){state.coin.days=days;void refreshHistory();}
+  const custom=e.target.value==='custom', days=Number(e.target.value);
+  if(!custom&&!RANGES.includes(days)) return;
+  state.coin.customMode=custom;
+  if(!custom) state.coin.days=days;
+  else dateLimits();
+  dates.hidden=rangeHelp.hidden=!custom;
+  clearRangeError();
+  void refreshHistory();
+});
+dates.addEventListener('input',clearRangeError);
+dates.addEventListener('submit',e=>{
+  e.preventDefault();
+  const {range,error}=parseDateRange(from.value,to.value);
+  if(error){rangeError.textContent=error; rangeError.hidden=false; return;}
+  clearRangeError();
+  state.coin.customRange=range;
+  void refreshHistory();
 });
 byId('amount').addEventListener('input',e=>{state.coin.amount=e.target.value;ui();});
 byId('currency').addEventListener('change',e=>{

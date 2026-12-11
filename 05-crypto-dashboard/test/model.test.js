@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseRoute, visibleCoins, debounce, portfolioTotals, parsePortfolio, multiplyQuote, positionSeries, optionalNumber} from '../src/model.js';
+import {parseRoute, visibleCoins, debounce, portfolioTotals, parsePortfolio, multiplyQuote, positionSeries, optionalNumber, dateWindow, parseDateRange, rangeKey} from '../src/model.js';
 
 test('hash routes use exact coin IDs',()=>{
   assert.deepEqual(parseRoute('#coin?id=bitcoin'),{page:'coin',id:'bitcoin'});
@@ -55,4 +55,19 @@ test('debounce keeps only final input',async()=>{
   assert.deepEqual(got,[]);
   await new Promise(resolve=>setTimeout(resolve,35));
   assert.deepEqual(got,['abc']);
+});
+
+test('custom periods validate UTC dates and include the entire last day',()=>{
+  const now=Date.parse('2026-03-01T12:00:00Z');
+  assert.deepEqual(dateWindow(now),{min:'2025-03-02',defaultFrom:'2026-02-23',max:'2026-03-01'});
+  const ms=v=>Date.parse(v+'T00:00:00Z');
+  const range=parseDateRange('2026-02-28','2026-02-28',now).range;
+  assert.deepEqual(range,{start:ms('2026-02-28'),end:ms('2026-03-01')});
+  assert.equal(parseDateRange('2025-03-02','2026-03-01',now).range.start,ms('2025-03-02'));
+  for(const [a,b] of [['','2026-03-01'],['2026-02-29','2026-03-01'],
+    ['2026-03-01','2026-02-28'],['2026-03-01','2026-03-02'],['2025-03-01','2026-03-01']]) {
+    assert.ok(parseDateRange(a,b,now).error);
+  }
+  assert.notEqual(rangeKey('bitcoin',range,'USD'),rangeKey('bitcoin',1,'USD'));
+  assert.notEqual(rangeKey('bitcoin',range,'USD'),rangeKey('bitcoin',range,'EUR'));
 });

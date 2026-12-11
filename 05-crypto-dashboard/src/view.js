@@ -1,7 +1,7 @@
-import {DEMO, multiplyQuote, optionalNumber, portfolioTotals, positionSeries, visibleCoins} from './model.js';
+import {DEMO, multiplyQuote, optionalNumber, portfolioTotals, positionSeries, visibleCoins, rangeKey, selectedPeriod} from './model.js';
 export const byId = id => document.getElementById(id);
 const small = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8});
-const date = new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'});
+const date = new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'UTC'});
 const usdFormatter = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'USD',maximumFractionDigits:8});
 const units = new Map([
   ['USD',usdFormatter],['EUR',new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',maximumFractionDigits:8})]
@@ -59,7 +59,7 @@ function renderMarket(state) {
   }));
 }
 
-function drawChart(id, days, currency, amount, prices, series) {
+function drawChart(periodKey, currency, amount, prices, series) {
   const canvas=byId('chart');
   const label='Стоимость '+small.format(amount ?? 0)+' монет в '+currency;
   canvas.setAttribute('aria-label',label);
@@ -68,7 +68,7 @@ function drawChart(id, days, currency, amount, prices, series) {
     chart?.destroy(); chart=null; chartKey=null; chartData=null;
     return;
   }
-  const key=[id,days,currency,amount].join(':');
+  const key=periodKey+':'+amount;
   if(key===chartKey && prices===chartData) return;
   const labels=series.map(([t])=>date.format(t)), data=series.map(([,value])=>value);
   if(chart) {
@@ -93,7 +93,8 @@ function drawChart(id, days, currency, amount, prices, series) {
 
 function renderCoin(state) {
   const {id}=state.route, coin=state.coins.find(c=>c.id===id);
-  const info=state.coin, data=info.cache[[id,info.days,info.currency].join(':')]?.points;
+  const info=state.coin, period=selectedPeriod(info), key=rangeKey(id,period,info.currency);
+  const data=info.cache[key]?.points;
   const quotes=state.quotes[id];
   const usd=quotes?.USD ?? coin?.price ?? state.prices[id];
   const price=info.currency==='USD' ? usd : quotes?.[info.currency];
@@ -102,15 +103,16 @@ function renderCoin(state) {
   const historical=valid ? positionSeries(data,amount) : null;
   byId('coin-title').textContent=coin?.name ?? id;
   byId('coin-quote').textContent=Number.isFinite(usd)?'Текущая цена одной монеты: '+funds(usd):'Текущая цена одной монеты недоступна.';
-  byId('range').value=String(info.days);
+  byId('range').value=info.customMode?'custom':String(info.days);
   byId('currency').value=info.currency;
   byId('amount').setAttribute('aria-invalid',String(!valid));
   byId('chart-note').textContent=!valid?'Введите неотрицательное количество монет.'
     : !globalThis.Chart?'Не удалось подключить график. Проверьте комплект проекта.'
     : data?.length && !historical?'Слишком большое количество для отображения графика.'
     : info.historyLoading?'Загружаем историю в '+info.currency+'…'
+    : !period?'Выбери даты и нажми «Применить».'
     : data?.length ? '' : 'История цены в '+info.currency+' пока недоступна.';
-  drawChart(id,info.days,info.currency,amount,data,historical);
+  drawChart(key,info.currency,amount,data,historical);
   byId('conversion').textContent=!valid?'Введите неотрицательное количество.'
     : converted!==null ? 'Стоимость сейчас: '+funds(converted,info.currency)
     : Number.isFinite(price)?'Количество слишком велико для расчёта.'

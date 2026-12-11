@@ -37,3 +37,6 @@ tbody tr:hover{background:#22324a}
 .totals strong{display:block;font-variant-numeric:tabular-nums;font-size:1.2rem}
 .footer{padding-top:1rem;padding-bottom:1.5rem;font-size:.95rem}
 @media(max-width:550px){.top{align-items:start;flex-direction:column}.wrap{padding-inline:.65rem}.filters label{flex-basis:100%}}
+
+#range-help{color:var(--muted);font-size:.92rem}
+#range-error{color:var(--minus)}

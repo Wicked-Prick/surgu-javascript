@@ -55,18 +55,22 @@ export async function quotes(ids, signal) {
   }]));
 }
 
-export async function history(id, days, currency, signal) {
+export async function history(id, period, currency, signal) {
   if (!CURRENCIES.includes(currency)) throw new RequestError('Эта валюта не поддерживается.');
   const vsCurrency = currency.toLowerCase();
+  const range = typeof period === 'object' ? period : null;
+  const now=Date.now(), upper=range ? Math.min(now, range.end-1) : now;
   if (DEMO) {
     const coin = demoCoins.find(c=>c.id===id);
     if (!coin) throw new RequestError('Этой монеты нет в учебных данных.',404);
     const hour = 3_600_000;
-    const end = Math.floor(Date.now()/hour)*hour;
+    const end = Math.floor(now/hour)*hour;
+    const right=range ? upper : end, left=range ? range.start : end-period*24*hour;
     // Sample one synthetic history at different intervals, not one curve with new labels.
     const phase = demoCoins.indexOf(coin);
     return Array.from({length:25},(_,i) => {
-      const age = (24-i)*days/24;
+      const instant=left+i*(right-left)/24;
+      const age = Math.max(0, (end-instant)/(24*hour));
       const change = -0.18*age/(age+45) +
         0.06*(Math.cos(age/22+phase)-Math.cos(phase)) +
         0.025*(Math.sin(age*1.1+phase)-Math.sin(phase)) +
@@ -77,11 +81,15 @@ export async function history(id, days, currency, signal) {
         0.06*(Math.cos(age/22)-1)+0.025*Math.sin(age*1.1)+0.008*Math.sin(age*9));
       const value = vsCurrency==='eur' ? usd*eurPerUsd
         : vsCurrency==='btc' ? (id==='bitcoin' ? 1 : usd/btcInUsd) : usd;
-      return [end-age*24*hour, value];
+      return [instant, value];
     });
   }
-  const data = await request('/coins/'+encodeURIComponent(id)+'/market_chart',{vs_currency:vsCurrency,days}, signal);
+  const path='/coins/'+encodeURIComponent(id)+'/market_chart';
+  const params=range ? {vs_currency:vsCurrency,from:Math.floor(range.start/1000),to:Math.ceil(upper/1000)}
+    : {vs_currency:vsCurrency,days:period};
+  const data = await request(path+(range?'/range':''),params,signal);
   if (!Array.isArray(data?.prices)) throw new RequestError('История цены отсутствует в ответе.');
   return data.prices.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])
-    &&Math.abs(p[0])<=8.64e15&&Number.isFinite(p[1])&&p[1]>=0).sort((a,b)=>a[0]-b[0]);
+    &&Math.abs(p[0])<=8.64e15&&Number.isFinite(p[1])&&p[1]>=0
+    &&(!range||(p[0]>=range.start&&p[0]<=upper))).sort((a,b)=>a[0]-b[0]);
 }

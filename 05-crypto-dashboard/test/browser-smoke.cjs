@@ -13,7 +13,7 @@ const {spawn}=require('node:child_process');
     }
     const executablePath=process.env.CHROMIUM || undefined;
     browser=await chromium.launch({executablePath});
-    const context=await browser.newContext();
+    const context=await browser.newContext({timezoneId:'UTC'});
     const page=await context.newPage();
     const pageErrors=[];
     page.on('pageerror',err=>pageErrors.push(err.message));
@@ -83,6 +83,39 @@ const {spawn}=require('node:child_process');
         await chartHas(page,currency,value);
       }
     }
+
+    await page.locator('#range').selectOption('custom');
+    assert.equal(await page.locator('#chart').isHidden(),true);
+    const day = offset => new Date(Date.now()+offset*86_400_000).toISOString().slice(0,10);
+    const chooseDates = async(tab,from,to)=>{
+      const form=tab.locator('#date-range');
+      await form.locator('[name=from]').fill(from);
+      await form.locator('[name=to]').fill(to);
+      await form.getByRole('button',{name:'Применить'}).click();
+    };
+    for(const [from,to] of [[day(-1),day(-5)],[day(-5),day(1)],['',day(-2)],[day(-365),day(-2)]]) {
+      await chooseDates(page,from,to);
+      assert.equal(await page.locator('#range-error').isVisible(),true);
+      assert.equal(await page.locator('#chart').isHidden(),true);
+    }
+    await chooseDates(page,day(-22),day(-20));
+    await chartHas(page,'BTC',1);
+    const customLabels=await page.evaluate(()=>Chart.getChart('chart').data.labels);
+    assert.equal(customLabels.length,25);
+    for(const [actual,expected] of [[customLabels[0],day(-22)],[customLabels.at(-1),day(-20)]]) {
+      const [y,m,d]=expected.split('-');
+      assert.ok(actual.startsWith(d+'.'+m+'.'+y),actual);
+    }
+    await page.locator('#currency').selectOption('USD');
+    await page.waitForFunction(()=>Chart.getChart('chart')?.options.scales.y.title.text==='USD');
+    const customUSD=await points(page);
+    await page.locator('#amount').fill('2');
+    assert.deepEqual(await points(page),customUSD.map(n=>n*2));
+    await chooseDates(page,day(-10),day(-10));
+    assert.equal(await page.locator('#chart').isVisible(),true);
+    await page.locator('#range').selectOption('7');
+    await chartHas(page,'USD',130000);
+    assert.equal(await page.locator('#date-range').isHidden(),true);
 
     await page.goBack();
     await page.getByRole('link',{name:'Bitcoin (BTC)'}).waitFor();
@@ -156,7 +189,7 @@ const {spawn}=require('node:child_process');
     assert.equal(await apiPage.locator('#market-rows tr').count(),100);
     assert.equal(await apiPage.locator('#table-scroll').evaluate(el=>el.scrollTop),500);
     const coinPage=await browser.newPage();
-    let historyCalls=0, missing=false;
+    let historyCalls=0, missing=false, requestedRange;
     const historyCurrencies=[];
     await coinPage.route('https://api.coingecko.com/**',async route=>{
       const url=new URL(route.request().url()), path=url.pathname;
@@ -168,6 +201,11 @@ const {spawn}=require('node:child_process');
         json:{ethereum:{usd:400,eur:null,btc:.007}},headers
       });
       const cur=url.searchParams.get('vs_currency'), days=Number(url.searchParams.get('days'));
+      if(path.endsWith('/market_chart/range')){
+        requestedRange=Object.fromEntries(url.searchParams);
+        const start=Number(requestedRange.from)*1000, end=Number(requestedRange.to)*1000;
+        return route.fulfill({json:{prices:[[start-1,999],[start,5],[end-1000,6],[end,999]]},headers});
+      }
       historyCalls++; historyCurrencies.push(cur+':'+days);
       if(cur==='btc' && !missing) return route.abort('failed');
       if(cur==='eur' && days===365) {
@@ -199,6 +237,13 @@ const {spawn}=require('node:child_process');
     await chartHas(coinPage,'BTC',.014);
     assert.deepEqual(await points(coinPage),[.01,.014]);
     assert.ok(historyCurrencies.includes('eur:7') && historyCurrencies.includes('btc:365'));
+    await coinPage.locator('#amount').fill('1');
+    await coinPage.locator('#range').selectOption('custom');
+    await chooseDates(coinPage,day(-10),day(-9));
+    await coinPage.waitForFunction(()=>Chart.getChart('chart')?.data.datasets[0].data.length===2);
+    assert.equal(requestedRange.from,String(Date.parse(day(-10)+'T00:00:00Z')/1000));
+    assert.equal(requestedRange.to,String(Date.parse(day(-8)+'T00:00:00Z')/1000));
+    assert.deepEqual(await points(coinPage),[5,6]);
     console.log('Браузерная проверка: поиск, 3 раздела, Chart.js, конверсия, сохранение и синхронизация, 100 строк, обновление, 429, прокрутка, безопасный рендер, неверное количество, валютная история, устаревшие ответы и восстановление после ошибки сети.');
   } finally { await browser?.close(); server.kill(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
