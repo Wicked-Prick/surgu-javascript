@@ -1,19 +1,13 @@
 # Практические работы по JavaScript · СурГУ
 
-[Скачайте ZIP](https://github.com/Wicked-Prick/surgu-javascript/archive/refs/heads/main.zip) и распакуйте. В корне проекта выполните (нужен Python 3, `npm install` не требуется):
+[Открыть все пять работ в браузере](https://wicked-prick.github.io/surgu-javascript/). Скачивать проект и вводить команды не нужно.
 
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1
-```
+1. [Калькулятор](https://wicked-prick.github.io/surgu-javascript/01-calculator/index.html) · [код](01-calculator/)
+2. [Список задач](https://wicked-prick.github.io/surgu-javascript/02-todo/index.html) · [код](02-todo/)
+3. [Конвертер валют](https://wicked-prick.github.io/surgu-javascript/03-currency/index.html) · [код](03-currency/)
+4. [Тест скорости печати](https://wicked-prick.github.io/surgu-javascript/04-typing-test/index.html) · [код](04-typing-test/)
+5. [Криптодашборд (демо)](https://wicked-prick.github.io/surgu-javascript/05-crypto-dashboard/index.html?demo=1#market) · [код](05-crypto-dashboard/)
 
-В Windows PowerShell, если `python3` не найден: `py -3 -m http.server 8000 --bind 127.0.0.1`.
+В деморежиме криптодашборд использует учебные котировки.
 
-| Работа | После запуска |
-| --- | --- |
-| 1. [Калькулятор](01-calculator/) | [Открыть](http://127.0.0.1:8000/01-calculator/) |
-| 2. [Список задач](02-todo/) | [Открыть](http://127.0.0.1:8000/02-todo/) |
-| 3. [Конвертер валют](03-currency/) | [Открыть](http://127.0.0.1:8000/03-currency/) |
-| 4. [Тест скорости печати](04-typing-test/) | [Открыть](http://127.0.0.1:8000/04-typing-test/) |
-| 5. [Криптодашборд](05-crypto-dashboard/) | [Открыть](http://127.0.0.1:8000/05-crypto-dashboard/) · [Демо без интернета](http://127.0.0.1:8000/05-crypto-dashboard/?demo=1#market) |
-
-Открывайте работы через ссылки выше: браузеру нужен локальный сервер для импорта JS-модулей.
+[Версия, отправленная в Moodle](https://github.com/Wicked-Prick/surgu-javascript/tree/34053544dda7893c51b533da346f0653fa9b1319) сохранена отдельно.
